@@ -1144,6 +1144,11 @@
         return 'Not : (isteğe bağlı)';
     }
     const SITE_DEFAULT_CATS = {
+        klinikler: [
+            { name: 'Muayene & Temizlik', items: ['İlk Muayene & Panoramik Röntgen — 500 ₺', 'Diş Taşı Temizliği (Detertraj & Polisaj) — 1.500 ₺', 'Ofis Tipi Lazer Diş Beyazlatma — 6.500 ₺'] },
+            { name: 'Dolgu, Kanal & Çekim', items: ['Estetik Kompozit Dolgu — 1.800 ₺', 'Kanal Tedavisi — 3.200 ₺', 'Komplikasyonsuz Diş Çekimi — 1.500 ₺', 'Gömülü 20 Yaş Diş Çekimi — 3.500 ₺'] },
+            { name: 'Kaplama & İmplant', items: ['Zirkonyum / Porselen Kaplama — 6.000 ₺', 'Dental İmplant (Tek Diş) — 14.000 ₺'] }
+        ],
         hairdesk: [
             { name: 'Saç Kesimi ve Şekillendirme', items: ['Saç kesimi (katlı, düz, küt, kakül, kırık alma)', 'Fön (düz, kırık, dalgalı, fırça fönü)', 'Maşa ve örgü modelleri (su dalgası, afro dalgası, Afrika örgüsü)', 'Topuz ve abiye saç modelleri', 'Perma ve Brezilya fönü'] },
             { name: 'Saç Boyama ve Renklendirme', items: ['Tüm boya ve dip boya', 'Saç açma ve boya silme', 'Ombre ve sombre', 'Balyaj, röfle, meç ve babylights', 'Cila ve toner uygulamaları'] },
@@ -1157,15 +1162,30 @@
             { name: 'Yüz ve Kıl Temizliği', items: ['Ağda veya ip ile yanak ve elmacık kemiği kıllarının alınması', 'Burun ve kulak içi kıllarının temizlenmesi', 'Ense kıllarının alınması ve kontür düzeltme', 'Kaşların doğal formunda düzeltilmesi ve inceltilmesi'] },
             { name: 'Cilt ve Saç Bakımı', items: ['Buhar terapisi ile gözenek açma ve siyah nokta temizliği', 'Kil maskesi, siyah maske veya altın maske uygulaması', 'Cilt tipine uygun peeling ve yoğun nemlendirici bakım', 'Saça parlaklık ve hacim veren keratin veya onarıcı saç maskesi'] },
             { name: 'Ek Hizmetler ve VIP Paket İçerikleri', items: ['Baş, boyun, omuz ve yüz masajı', 'Erkek manikürü, tırnak düzeltme ve el bakımı', 'Göz altı şişlik ve morluk giderici bakım bantları', 'VIP odada özel ağırlama, ikramlar ve sağdıç/arkadaş grubu için ek tıraş hizmeti'] }
+        ],
+        skindesk: [
+            { name: 'Cilt Bakımı ve Yüz İşlemleri', items: ['Klasik ve medikal cilt bakımı (Hydrafacial, aqua peel)', 'Kimyasal peeling, enzim peeling ve karbon peeling', 'Dermapen, mikro iğneleme ve BB Glow', 'Leke, akne ve gözenek sıkılaştırma bakımları', 'Yüz liftingi, altın oran kaş alımı ve LED terapi'] },
+            { name: 'Epilasyon ve Tüy Alma', items: ['Lazer epilasyon (Buz lazer, Alexandrite, Diode)', 'İğneli epilasyon (ince ve açık renkli tüyler için)', 'Sir ağda ve şeker ağda uygulamaları', 'İp veya cımbız ile yüz ve kaş alımı'] },
+            { name: 'Bölgesel İncelme ve Vücut Bakımı', items: ['G5 masajı ve lenf drenaj', 'Kavitasyon, radyofrekans ve soğuk lipoliz', 'Pasif jimnastik (EMS) ve selülit bakımları', 'Vücut peelingi ve yosun/kil sargılama'] },
+            { name: 'Kalıcı Makyaj ve Kaş-Kirpik', items: ['Microblading (kıl tekniği kaş kontürü) ve pudralama', 'Dudak renklendirme (dudak gençleştirme)', 'Kalıcı eyeliner ve dipliner', 'Kaş laminasyonu, kirpik lifting ve ipek kirpik', 'Kalıcı makyaj silme işlemleri'] },
+            { name: 'El, Ayak ve Tırnak Bakımı', items: ['Manikür, pedikür ve medikal ayak bakımı (batık tırnak, nasır)', 'Kalıcı oje, jel tırnak ve akrilik protez tırnak', 'Tırnak güçlendirme, nail art ve parafin bakımı'] },
+            { name: 'Masaj ve Spa Hizmetleri', items: ['Klasik İsveç masajı, aromaterapi ve derin doku masajı', 'Sıcak taş masajı ve refleksoloji', 'Kese-köpük ve sauna/buhar odası uygulamaları'] }
+        ],
+        theradesk: [
+            { name: 'Terapi & Danışmanlık Seansları', items: ['Bireysel Terapi Seansı (50 dk)', 'Çift & Aile Terapisi (75 dk)', 'Online Danışmanlık Seansı (50 dk)', 'Çocuk & Ergen Değerlendirme'] }
         ]
     };
-    function getSiteHairBarberKey() {
+    function getSiteSectorKey() {
         const cid = String(selectedCategory?.id || selectedBusiness?.category_id || '').toLowerCase();
         const bid = String(selectedBusiness?.id || '').toLowerCase();
+        if (cid === 'klinikler' || cid === 'dentdesk' || bid.startsWith('dent-') || bid === 'biz-1') return 'klinikler';
         if (cid === 'hairdesk' || cid === 'sac_guzellik' || bid.startsWith('hair-')) return 'hairdesk';
         if (cid === 'barberdesk' || cid === 'berber' || bid.startsWith('barber-')) return 'barberdesk';
-        return '';
+        if (cid === 'skindesk' || cid === 'cilt_bakim' || bid.startsWith('skin-')) return 'skindesk';
+        if (cid === 'theradesk' || cid === 'psikolog' || bid.startsWith('thera-')) return 'theradesk';
+        return cid || '';
     }
+    function getSiteHairBarberKey() { return getSiteSectorKey(); }
 
     async function selectAiBusiness(bizId, fromPop = false, initialMode = 'calendar') {
         selectedBusiness = catalogData.businesses.find(b => b.id === bizId);
@@ -1346,10 +1366,10 @@
         }
         const srvWrap = document.getElementById('site-cal-services');
         const customSrvs = Array.isArray(siteCalData.custom_services) ? siteCalData.custom_services.filter(Boolean) : [];
-        const hbKey = getSiteHairBarberKey();
-        const dynCats = (hbKey && Array.isArray(siteCalData.service_categories) && siteCalData.service_categories.length)
+        const skey = getSiteSectorKey();
+        const dynCats = (Array.isArray(siteCalData.service_categories) && siteCalData.service_categories.length)
             ? siteCalData.service_categories
-            : (hbKey ? SITE_DEFAULT_CATS[hbKey] : []);
+            : (skey && SITE_DEFAULT_CATS[skey] ? SITE_DEFAULT_CATS[skey] : []);
         if (srvWrap) {
             const prevSel = {};
             srvWrap.querySelectorAll('.site-cal-cat-select').forEach(s => { if (s.dataset.cat) prevSel[s.dataset.cat] = s.value; });
