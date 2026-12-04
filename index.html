@@ -398,6 +398,7 @@
                             <button type="button" onclick="setSiteReviewStars(5)" data-star="5" class="text-amber-400 hover:scale-110 transition">★</button>
                         </div>
                     </div>
+                    <input id="site-rev-name" type="text" placeholder="Ad Soyad *" class="hidden w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs outline-none focus:border-amber-500">
                     <textarea id="site-rev-input" rows="2" placeholder="Deneyiminizi paylaşın..." class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs outline-none focus:border-amber-500"></textarea>
                     <div class="flex items-center justify-between gap-2">
                         <span id="site-rev-msg" class="text-xs text-slate-400"></span>
@@ -1276,6 +1277,8 @@
 
     async function loadSiteBizReviews() {
         if (!selectedBusiness) return;
+        const nameEl = document.getElementById('site-rev-name');
+        if (nameEl) nameEl.classList.toggle('hidden', !!(currentUser && currentUser.email));
         const titleEl = document.getElementById('site-rev-biz-title');
         if (titleEl) titleEl.innerText = `${selectedBusiness.name} • Yorumlar`;
         const listEl = document.getElementById('site-rev-list');
@@ -1309,8 +1312,13 @@
     async function submitSiteBizReview() {
         if (!selectedBusiness) return;
         const msgEl = document.getElementById('site-rev-msg');
-        if (!currentUser || !currentUser.email) {
-            openModal('login-modal');
+        const isLoggedIn = !!(currentUser && currentUser.email);
+        const guestName = (document.getElementById('site-rev-name')?.value || '').trim();
+        const userName = isLoggedIn
+            ? (`${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() || currentUser.email)
+            : guestName;
+        if (!userName || userName.length < 2) {
+            if (msgEl) { msgEl.className = 'text-xs text-rose-400'; msgEl.innerText = 'Lütfen ad ve soyadınızı girin.'; }
             return;
         }
         const comment = (document.getElementById('site-rev-input')?.value || '').trim();
@@ -1324,8 +1332,8 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     business_id: selectedBusiness.id,
-                    user_email: currentUser.email,
-                    user_name: `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() || currentUser.email,
+                    user_email: isLoggedIn ? currentUser.email : '',
+                    user_name: userName,
                     rating: siteSelectedStars,
                     comment
                 })
@@ -1336,6 +1344,7 @@
                 return;
             }
             document.getElementById('site-rev-input').value = '';
+            if (!isLoggedIn && document.getElementById('site-rev-name')) document.getElementById('site-rev-name').value = '';
             if (msgEl) { msgEl.className = 'text-xs text-emerald-400'; msgEl.innerText = 'Değerlendirmeniz yayınlandı!'; }
             selectedBusiness.avg_rating = d.avg_rating;
             selectedBusiness.review_count = d.review_count;
