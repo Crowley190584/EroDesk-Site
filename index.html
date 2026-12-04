@@ -306,6 +306,7 @@
                 <div class="md:absolute md:left-1/2 md:-translate-x-1/2 flex items-center gap-2 bg-slate-200 dark:bg-slate-900 p-1 rounded-2xl border border-slate-300 dark:border-slate-800">
                     <button type="button" id="mode-btn-calendar" onclick="switchBizMode('calendar')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white transition"><i class="fa-solid fa-calendar-days mr-1.5"></i>Takvimden Randevu</button>
                     <button type="button" id="mode-btn-ai" onclick="switchBizMode('ai')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-300 transition"><i class="fa-solid fa-robot mr-1.5"></i>AI Asistana Sor</button>
+                    <button type="button" id="mode-btn-reviews" onclick="switchBizMode('reviews')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-300 transition"><i class="fa-solid fa-star mr-1.5 text-amber-400"></i>Yorumlar</button>
                 </div>
                 <button id="btn-reset-chat" onclick="resetChat()" style="visibility:hidden; pointer-events:none;" class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-500 text-xs font-bold transition inline-flex items-center gap-1.5"><i class="fa-solid fa-rotate-right"></i><span>Sohbeti Sıfırla</span></button>
             </div>
@@ -371,6 +372,40 @@
                         <i class="fa-solid fa-paper-plane"></i>
                     </button>
                 </form>
+            </div>
+
+            <div id="biz-reviews-panel" class="hidden bg-white dark:bg-[#131d31] border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <div>
+                        <div id="site-rev-biz-title" class="font-extrabold text-base">İşletme Değerlendirmeleri</div>
+                        <div class="text-xs text-slate-400 mt-0.5">Müşteri deneyimleri ve yıldız puanları</div>
+                    </div>
+                    <div class="flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 px-4 py-2 rounded-2xl">
+                        <i class="fa-solid fa-star text-amber-400 text-lg"></i>
+                        <span id="site-rev-avg" class="text-lg font-extrabold text-amber-400">0.0</span>
+                        <span id="site-rev-count" class="text-xs text-slate-400">(0 yorum)</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-600 dark:text-slate-300">Puanınız:</span>
+                        <div id="site-rev-star-picker" class="flex items-center gap-1.5 text-xl">
+                            <button type="button" onclick="setSiteReviewStars(1)" data-star="1" class="text-amber-400 hover:scale-110 transition">★</button>
+                            <button type="button" onclick="setSiteReviewStars(2)" data-star="2" class="text-amber-400 hover:scale-110 transition">★</button>
+                            <button type="button" onclick="setSiteReviewStars(3)" data-star="3" class="text-amber-400 hover:scale-110 transition">★</button>
+                            <button type="button" onclick="setSiteReviewStars(4)" data-star="4" class="text-amber-400 hover:scale-110 transition">★</button>
+                            <button type="button" onclick="setSiteReviewStars(5)" data-star="5" class="text-amber-400 hover:scale-110 transition">★</button>
+                        </div>
+                    </div>
+                    <textarea id="site-rev-input" rows="2" placeholder="Deneyiminizi paylaşın..." class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs outline-none focus:border-amber-500"></textarea>
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="site-rev-msg" class="text-xs text-slate-400"></span>
+                        <button type="button" onclick="submitSiteBizReview()" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition"><i class="fa-solid fa-paper-plane mr-1.5"></i>Yorumu Gönder</button>
+                    </div>
+                </div>
+
+                <div id="site-rev-list" class="space-y-3 max-h-[340px] overflow-y-auto pr-1"></div>
             </div>
         </div>
     </section>
@@ -556,6 +591,13 @@
                 <div>
                     <div class="font-bold text-sm">AI Asistana Sor</div>
                     <div class="text-xs text-slate-400 mt-0.5">Yapay zeka asistana sorarak bilgi alın ve randevu oluşturun</div>
+                </div>
+            </button>
+            <button onclick="chooseSiteBizMode('reviews')" class="w-full p-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-left flex items-center gap-3.5 transition">
+                <div class="w-11 h-11 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 text-lg flex-shrink-0"><i class="fa-solid fa-star"></i></div>
+                <div>
+                    <div class="font-bold text-sm">Yorumlar & Değerlendir</div>
+                    <div class="text-xs text-slate-400 mt-0.5">Müşteri yorumlarını okuyun veya yıldız verin</div>
                 </div>
             </button>
         </div>
@@ -1056,6 +1098,10 @@
                 </div>` : ''}
                 <div>
                     <h4 class="font-bold text-base pr-14">${b.name}</h4>
+                    <div class="flex items-center gap-1.5 mt-1 text-xs">
+                        <span class="text-amber-400 font-bold"><i class="fa-solid fa-star"></i> ${b.review_count ? Number(b.avg_rating || 0).toFixed(1) : 'Yeni'}</span>
+                        <span class="text-slate-400">(${b.review_count || 0} yorum)</span>
+                    </div>
                     <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-user-doctor mr-1.5 text-indigo-400"></i>${b.owner || '-'}</p>
                     <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-phone mr-1.5 text-emerald-400"></i>${b.phone || '-'}</p>
                     <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-location-dot mr-1.5 text-rose-400"></i>Manisa / Salihli</p>
@@ -1219,20 +1265,116 @@
     let siteCalSelectedDate = new Date().toISOString().slice(0, 10);
     let siteCalSelectedHour = '';
 
+    let siteSelectedStars = 5;
+    function setSiteReviewStars(n) {
+        siteSelectedStars = n;
+        document.querySelectorAll('#site-rev-star-picker button').forEach(btn => {
+            const v = parseInt(btn.getAttribute('data-star') || '0', 10);
+            btn.className = (v <= n ? 'text-amber-400' : 'text-slate-500 opacity-40') + ' hover:scale-110 transition';
+        });
+    }
+
+    async function loadSiteBizReviews() {
+        if (!selectedBusiness) return;
+        const titleEl = document.getElementById('site-rev-biz-title');
+        if (titleEl) titleEl.innerText = `${selectedBusiness.name} • Yorumlar`;
+        const listEl = document.getElementById('site-rev-list');
+        if (listEl) listEl.innerHTML = '<div class="text-xs text-slate-400 text-center py-6">Yükleniyor...</div>';
+        try {
+            const r = await fetch(`${API_BASE}/api/public/reviews?business_id=${encodeURIComponent(selectedBusiness.id)}`);
+            const d = await r.json();
+            document.getElementById('site-rev-avg').innerText = Number(d.avg_rating || 0).toFixed(1);
+            document.getElementById('site-rev-count').innerText = `(${d.review_count || 0} yorum)`;
+            const isAdmin = currentUser && currentUser.email === ADMIN_EMAIL;
+            const revs = d.reviews || [];
+            listEl.innerHTML = revs.length ? revs.map(rv => {
+                const stars = '★'.repeat(rv.rating || 5) + '<span class="text-slate-600">' + '★'.repeat(5 - (rv.rating || 5)) + '</span>';
+                return `<div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="font-bold text-xs">${rv.user_name || 'Müşteri'} <span class="text-amber-400 ml-1.5">${stars}</span></div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-slate-400">${rv.created_at || ''}</span>
+                            ${isAdmin ? `<button onclick="adminDeleteSiteReview('${rv.id}')" class="text-[10px] px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 hover:bg-rose-500 hover:text-white">Sil</button>` : ''}
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${(rv.comment || '').replace(/</g,'&lt;')}</p>
+                    ${rv.reply ? `<div class="mt-2 pl-3 border-l-2 border-emerald-500 text-xs text-emerald-400"><span class="font-bold">İşletme Yanıtı:</span> ${(rv.reply || '').replace(/</g,'&lt;')}</div>` : ''}
+                </div>`;
+            }).join('') : '<div class="text-xs text-slate-400 text-center py-6">Henüz yorum yapılmamış. İlk değerlendirmeyi siz yapın!</div>';
+        } catch (e) {
+            if (listEl) listEl.innerHTML = '<div class="text-xs text-rose-400 text-center py-4">Yorumlar yüklenemedi.</div>';
+        }
+    }
+
+    async function submitSiteBizReview() {
+        if (!selectedBusiness) return;
+        const msgEl = document.getElementById('site-rev-msg');
+        if (!currentUser || !currentUser.email) {
+            openModal('login-modal');
+            return;
+        }
+        const comment = (document.getElementById('site-rev-input')?.value || '').trim();
+        if (comment.length < 2) {
+            if (msgEl) { msgEl.className = 'text-xs text-rose-400'; msgEl.innerText = 'Lütfen kısa bir yorum yazın.'; }
+            return;
+        }
+        try {
+            const r = await fetch(`${API_BASE}/api/public/reviews/add`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    business_id: selectedBusiness.id,
+                    user_email: currentUser.email,
+                    user_name: `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() || currentUser.email,
+                    rating: siteSelectedStars,
+                    comment
+                })
+            });
+            const d = await r.json();
+            if (!r.ok || d.error) {
+                if (msgEl) { msgEl.className = 'text-xs text-rose-400'; msgEl.innerText = d.error || 'Yorum gönderilemedi.'; }
+                return;
+            }
+            document.getElementById('site-rev-input').value = '';
+            if (msgEl) { msgEl.className = 'text-xs text-emerald-400'; msgEl.innerText = 'Değerlendirmeniz yayınlandı!'; }
+            selectedBusiness.avg_rating = d.avg_rating;
+            selectedBusiness.review_count = d.review_count;
+            loadSiteBizReviews();
+        } catch (e) {
+            if (msgEl) { msgEl.className = 'text-xs text-rose-400'; msgEl.innerText = 'Bağlantı hatası.'; }
+        }
+    }
+
+    async function adminDeleteSiteReview(revId) {
+        if (!selectedBusiness || !confirm('Bu yorumu silmek istiyor musunuz?')) return;
+        await fetch(`${API_BASE}/api/admin/reviews/delete`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ business_id: selectedBusiness.id, review_id: revId, admin_email: currentUser?.email || '' })
+        });
+        loadSiteBizReviews();
+    }
+
     function switchBizMode(mode) {
         const isCal = (mode === 'calendar');
+        const isAi = (mode === 'ai');
+        const isRev = (mode === 'reviews');
         document.getElementById('biz-calendar-panel')?.classList.toggle('hidden', !isCal);
-        document.getElementById('biz-ai-panel')?.classList.toggle('hidden', isCal);
+        document.getElementById('biz-ai-panel')?.classList.toggle('hidden', !isAi);
+        document.getElementById('biz-reviews-panel')?.classList.toggle('hidden', !isRev);
         const rstBtn = document.getElementById('btn-reset-chat');
         if (rstBtn) {
-            rstBtn.style.visibility = isCal ? 'hidden' : 'visible';
-            rstBtn.style.pointerEvents = isCal ? 'none' : 'auto';
+            rstBtn.style.visibility = isAi ? 'visible' : 'hidden';
+            rstBtn.style.pointerEvents = isAi ? 'auto' : 'none';
         }
         const bc = document.getElementById('mode-btn-calendar');
         const ba = document.getElementById('mode-btn-ai');
+        const br = document.getElementById('mode-btn-reviews');
         if (bc) bc.className = `px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${isCal ? 'bg-indigo-600 text-white' : 'text-slate-500 dark:text-slate-300'}`;
-        if (ba) ba.className = `px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${!isCal ? 'bg-indigo-600 text-white' : 'text-slate-500 dark:text-slate-300'}`;
+        if (ba) ba.className = `px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${isAi ? 'bg-indigo-600 text-white' : 'text-slate-500 dark:text-slate-300'}`;
+        if (br) br.className = `px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${isRev ? 'bg-amber-500 text-slate-950' : 'text-slate-500 dark:text-slate-300'}`;
         if (isCal) loadSiteBizCalendar();
+        if (isRev) loadSiteBizReviews();
     }
 
     async function loadSiteBizCalendar() {
