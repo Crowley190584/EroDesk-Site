@@ -1098,11 +1098,16 @@
                     <button onclick="adminDeleteBusiness('${b.id}')" title="Sil" class="w-7 h-7 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500 hover:text-white text-xs"><i class="fa-solid fa-trash"></i></button>
                 </div>` : ''}
                 <div>
-                    <h4 class="font-bold text-base pr-14">${b.name}</h4>
-                    <div class="flex items-center gap-1 mt-1 text-xs">
-                        <span class="flex items-center gap-0.5">${renderSiteStarRow(b.avg_rating || 0)}</span>
-                        <span class="text-amber-400 font-bold ml-1">${Number(b.avg_rating || 0).toFixed(1)}</span>
-                        <span class="text-slate-400">(${b.review_count || 0})</span>
+                    <div class="flex items-center gap-3 pr-14">
+                        ${(b.logo_url || b.avatar_url) ? `<img src="${b.logo_url || b.avatar_url}" alt="${b.name}" class="w-11 h-11 rounded-full object-contain bg-slate-900/60 border border-white/10 p-0.5 shrink-0">` : ''}
+                        <div class="min-w-0">
+                            <h4 class="font-bold text-base truncate">${b.name}</h4>
+                            <div class="flex items-center gap-1 mt-1 text-xs">
+                                <span class="flex items-center gap-0.5">${renderSiteStarRow(b.avg_rating || 0)}</span>
+                                <span class="text-amber-400 font-bold ml-1">${Number(b.avg_rating || 0).toFixed(1)}</span>
+                                <span class="text-slate-400">(${b.review_count || 0})</span>
+                            </div>
+                        </div>
                     </div>
                     <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-user-doctor mr-1.5 text-indigo-400"></i>${b.owner || '-'}</p>
                     <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-phone mr-1.5 text-emerald-400"></i>${b.phone || '-'}</p>
@@ -1161,8 +1166,8 @@
 
         const hdrAv = document.getElementById('ai-chat-biz-avatar');
         if (hdrAv) {
-            const bAv = selectedBusiness?.avatar_url || '';
-            hdrAv.innerHTML = bAv ? `<img src="${bAv}" class="w-full h-full object-cover">` : '<i class="fa-solid fa-robot"></i>';
+            const bAv = selectedBusiness?.logo_url || selectedBusiness?.avatar_url || '';
+            hdrAv.innerHTML = bAv ? `<img src="${bAv}" class="w-full h-full object-contain p-0.5">` : '<i class="fa-solid fa-robot"></i>';
         }
         if (msgs) {
             const c = document.getElementById('chat-messages');
@@ -1409,7 +1414,12 @@
     async function loadSiteBizCalendar() {
         if (!selectedBusiness) return;
         const titleEl = document.getElementById('site-cal-biz-title');
-        if (titleEl) titleEl.innerText = `${selectedBusiness.name} • Takvimden Randevu`;
+        if (titleEl) {
+            const bLogo = selectedBusiness.logo_url || selectedBusiness.avatar_url || '';
+            titleEl.innerHTML = bLogo
+                ? `<span class="inline-flex items-center gap-2"><img src="${bLogo}" alt="${selectedBusiness.name}" class="w-7 h-7 rounded-full object-contain bg-slate-900/60 border border-white/10 p-0.5"><span>${selectedBusiness.name} • Takvimden Randevu</span></span>`
+                : `${selectedBusiness.name} • Takvimden Randevu`;
+        }
         const dateEl = document.getElementById('site-cal-date');
         const todayStr = new Date().toISOString().slice(0, 10);
         if (!siteCalSelectedDate || siteCalSelectedDate < todayStr) siteCalSelectedDate = todayStr;
