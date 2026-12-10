@@ -1879,36 +1879,35 @@
         (siteCalData.booked || []).forEach(b => { if (bookedByDay[b.day]) bookedByDay[b.day].add(b.hour); });
         (siteCalData.busy_slots || []).forEach(s => { const p = s.split(' '); if (bookedByDay[p[0]] && p[1]) bookedByDay[p[0]].add(p[1]); });
 
-        const thHtml = `<th class="sticky top-0 bg-slate-900 text-slate-300 px-2 py-1.5 text-[10px] font-bold border border-slate-700 text-center">Saat</th>` +
-            days.map((d, idx) => `<th class="sticky top-0 bg-slate-900 text-slate-200 px-1.5 py-1.5 text-[10px] font-bold border border-slate-700 text-center whitespace-nowrap">${idx === 0 ? 'Bugün' : d.label}<div class="text-[9px] font-normal text-slate-400">${d.dayShort}</div></th>`).join('');
+        const thHtml = `<th class="bg-slate-900 text-slate-300 px-1.5 py-1 text-[10px] font-bold border border-slate-700 text-center">Saat</th>` +
+            days.map((d, idx) => `<th class="bg-slate-900 text-slate-200 px-1.5 py-1 text-[10px] font-bold border border-slate-700 text-center whitespace-nowrap">${idx === 0 ? 'Bugün' : (idx === 1 ? 'Yarın' : d.label)}<div class="text-[8.5px] font-normal text-slate-400">${d.label} ${d.dayShort}</div></th>`).join('');
 
         const rowsHtml = hours.map(hr => {
             const tds = days.map(d => {
                 if (d.isClosed) {
-                    return `<td class="border border-slate-800 p-0.5 text-center"><span class="block py-1 rounded bg-slate-800/70 text-slate-500 text-[9.5px] font-semibold">Kapalı</span></td>`;
+                    return `<td class="border border-slate-800 px-1 py-0.5 text-center bg-slate-800/70 text-slate-400 text-[9.5px] font-semibold">Kapalı</td>`;
                 }
                 const isBooked = bookedByDay[d.iso]?.has(hr);
                 const isPast = isHourPastToday(d.iso, hr);
                 if (isBooked || isPast) {
-                    return `<td class="border border-slate-800 p-0.5 text-center"><span class="block py-1 rounded bg-rose-950/60 text-rose-400 text-[9.5px] font-semibold">${isPast ? 'Geçti' : 'Dolu'}</span></td>`;
+                    return `<td class="border border-slate-800 px-1 py-0.5 text-center bg-rose-950/60 text-rose-400 text-[9.5px] font-semibold">${isPast ? 'Geçti' : 'Dolu'}</td>`;
                 }
-                return `<td class="border border-slate-800 p-0.5 text-center"><button type="button" onclick="pickInlineAiSlot('${containerId}','${d.iso}','${hr}')" class="w-full py-1 rounded bg-emerald-700 hover:bg-emerald-500 text-white text-[9.5px] font-bold transition cursor-pointer">Uygun</button></td>`;
+                return `<td class="border border-slate-800 px-1 py-0.5 text-center bg-emerald-800/70 text-emerald-100 text-[9.5px] font-bold">Uygun</td>`;
             }).join('');
-            return `<tr><td class="border border-slate-800 bg-slate-900/80 text-slate-300 font-bold text-[10px] px-2 py-1 text-center whitespace-nowrap">${hr}</td>${tds}</tr>`;
+            return `<tr><td class="border border-slate-800 bg-slate-900/90 text-slate-300 font-bold text-[10px] px-1.5 py-0.5 text-center whitespace-nowrap">${hr}</td>${tds}</tr>`;
         }).join('');
 
         box.innerHTML = `
             <div class="text-[11px] font-bold text-indigo-300 flex items-center justify-between gap-2">
-                <span><i class="fa-solid fa-table-cells mr-1.5"></i>Canlı Randevu Tablosu (Müsaitlik)</span>
-                <span class="text-[9.5px] text-slate-400">Yeşil alana tıklayın veya yazın</span>
+                <span><i class="fa-solid fa-table-cells mr-1.5"></i>Canlı Müsaitlik Tablosu</span>
+                <span class="text-[9.5px] text-slate-400">Uygun gün ve saati sohbete yazın</span>
             </div>
-            <div class="overflow-x-auto rounded-xl border border-slate-700 bg-slate-950/80">
-                <table class="w-full border-collapse min-w-[430px]">
+            <div class="rounded-xl border border-slate-700 bg-slate-950/80 overflow-x-auto">
+                <table class="w-full border-collapse min-w-[420px]">
                     <thead><tr>${thHtml}</tr></thead>
                     <tbody>${rowsHtml}</tbody>
                 </table>
             </div>
-            <div id="${containerId}-confirm" class="hidden pt-2 border-t border-slate-800 space-y-2"></div>
         `;
     }
 
