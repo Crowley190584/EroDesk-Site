@@ -1093,6 +1093,13 @@
         return String(raw).trim() || '-';
     }
 
+    function formatTrPhoneHref(raw) {
+        const digits = String(raw || '').replace(/\D/g, '');
+        if (!digits) return '';
+        const core = digits.length >= 10 ? digits.slice(-10) : digits;
+        return core.length === 10 ? `tel:+90${core}` : `tel:${digits}`;
+    }
+
     function selectAiCategory(catId, fromPop = false) {
         selectedCategory = catalogData.categories.find(c => c.id === catId) || { id: catId, name: catId };
         document.getElementById('selected-cat-title').innerText = selectedCategory.name;
@@ -1120,7 +1127,7 @@
                         </div>
                     </div>
                     <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-user-doctor mr-1.5 text-indigo-400"></i>${b.owner || '-'}</p>
-                    <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-phone mr-1.5 text-emerald-400"></i>${formatTrPhone(b.phone)}</p>
+                    <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-phone mr-1.5 text-emerald-400"></i>${formatTrPhoneHref(b.phone) ? `<a href="${formatTrPhoneHref(b.phone)}" class="hover:text-emerald-400 hover:underline transition">${formatTrPhone(b.phone)}</a>` : '-'}</p>
                     <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-location-dot mr-1.5 text-rose-400"></i>Manisa / Salihli</p>
                 </div>
                 <button onclick="openSiteModeChoice('${b.id}')" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
