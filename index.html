@@ -1491,7 +1491,7 @@
                 : `${selectedBusiness.name} • Takvimden Randevu`;
         }
         const dateEl = document.getElementById('site-cal-date');
-        const todayStr = new Date().toISOString().slice(0, 10);
+        const todayStr = getLocalTodayIso();
         if (!siteCalSelectedDate || siteCalSelectedDate < todayStr) siteCalSelectedDate = todayStr;
         if (dateEl) { dateEl.min = todayStr; dateEl.value = siteCalSelectedDate; }
         try {
@@ -1506,6 +1506,18 @@
     const SITE_DAYS_TR = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
     let siteCalYear = new Date().getFullYear();
     let siteCalMonth = new Date().getMonth();
+
+    function getLocalTodayIso() {
+        const n = new Date();
+        return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+    }
+
+    function isHourPastToday(iso, hr) {
+        if (iso !== getLocalTodayIso()) return false;
+        const n = new Date();
+        const curHm = `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;
+        return String(hr || '') <= curHm;
+    }
 
     function syncSiteCalSelectors() {
         const ymEl = document.getElementById('site-cal-ym');
@@ -1543,7 +1555,7 @@
         syncSiteCalSelectors();
         const wrap = document.getElementById('site-cal-quick-days');
         if (!wrap) return;
-        const todayIso = new Date().toISOString().slice(0, 10);
+        const todayIso = getLocalTodayIso();
         const daysInMonth = new Date(siteCalYear, siteCalMonth + 1, 0).getDate();
         const mName = SITE_MONTHS_TR[siteCalMonth];
         const customHrs = Array.isArray(siteCalData.custom_hours) ? siteCalData.custom_hours.filter(Boolean) : [];
@@ -1646,9 +1658,10 @@
         });
         grid.innerHTML = hours.map(hr => {
             const isBooked = bookedSet.has(hr);
+            const isPastHr = isHourPastToday(siteCalSelectedDate, hr);
             const isSel = (siteCalSelectedHour === hr);
-            if (isBooked) {
-                return `<button type="button" disabled class="py-2.5 rounded-xl bg-rose-600/25 border border-rose-500/50 text-rose-400 text-xs font-bold cursor-not-allowed opacity-85">${hr} <span class="text-[10px]">Dolu</span></button>`;
+            if (isBooked || isPastHr) {
+                return `<button type="button" disabled class="py-2.5 rounded-xl bg-rose-600/25 border border-rose-500/50 text-rose-400 text-xs font-bold cursor-not-allowed opacity-85">${hr} <span class="text-[10px]">${isPastHr ? 'Geçti' : 'Dolu'}</span></button>`;
             }
             const selStyle = isSel ? 'background:#16a34a; border:2px solid #86efac; color:#fff; transform:scale(1.03);' : 'background:#3a8165; border:1px solid #52997d; color:#fff;';
             return `<button type="button" onclick="siteCalSelectedHour='${hr}'; renderSiteCalSlots();" style="${selStyle}" class="py-2.5 rounded-xl text-xs font-bold transition shadow-sm">${hr}</button>`;
@@ -1833,24 +1846,129 @@
         if (typeof loadSiteBizCalendar === 'function') loadSiteBizCalendar();
         document.getElementById('biz-calendar-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+    let _aiInlineCalSeq = 0;
+    async function renderInlineAiCal(containerId, chosenIso) {
+        const box = document.getElementById(containerId);
+        if (!box || !selectedBusiness) return;
+        try {
+            const r = await fetch(`${API_BASE}/api/public/business_calendar?business_id=${encodeURIComponent(selectedBusiness.id)}`);
+            if (r.ok) siteCalData = await r.json();
+        } catch (e) {}
+        const todayIso = getLocalTodayIso();
+        const days = [];
+        const baseDt = new Date(todayIso + 'T12:00:00');
+        for (let i = 0; i < 7; i++) {
+            const dt = new Date(baseDt.getTime() + i * 86400000);
+            const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+            const dayFull = SITE_DAYS_TR[dt.getDay()];
+            const isClosed = (siteCalData.closed_days || []).includes(dayFull) || (siteCalData.holiday_dates || []).includes(iso);
+            days.push({ iso, label: `${dt.getDate()} ${SITE_MONTHS_TR[dt.getMonth()].slice(0,3)}`, dayShort: dayFull.slice(0,3), dayFull, isClosed });
+        }
+        const activeDay = (chosenIso && days.some(d => d.iso === chosenIso))
+            ? chosenIso
+            : (days.find(d => !d.isClosed)?.iso || days[0].iso);
+        const activeObj = days.find(d => d.iso === activeDay) || days[0];
+        const customHrs = Array.isArray(siteCalData.custom_hours) ? siteCalData.custom_hours.filter(Boolean) : [];
+        const hours = customHrs.length ? customHrs : [];
+        if (!hours.length) {
+            for (let h = 9; h < 18; h++) {
+                hours.push(`${String(h).padStart(2,'0')}:00`);
+                hours.push(`${String(h).padStart(2,'0')}:30`);
+            }
+            hours.push('18:00');
+        }
+        const bookedSet = new Set((siteCalData.booked || []).filter(b => b.day === activeDay).map(b => b.hour));
+        (siteCalData.busy_slots || []).forEach(s => { const p = s.split(' '); if (p[0] === activeDay && p[1]) bookedSet.add(p[1]); });
+        const dayBtnsHtml = days.map(d => {
+            const sel = d.iso === activeDay;
+            const cls = d.isClosed
+                ? 'bg-slate-800/50 text-slate-500 border-slate-700/60 opacity-60'
+                : (sel ? 'bg-indigo-600 text-white border-indigo-400' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-indigo-400');
+            return `<button type="button" onclick="renderInlineAiCal('${containerId}','${d.iso}')" class="px-2 py-1.5 rounded-lg border text-[10.5px] font-bold transition ${cls}"><div>${d.label}</div><div class="text-[9.5px] opacity-80">${d.dayShort}</div></button>`;
+        }).join('');
+        let slotsHtml = '';
+        if (activeObj.isClosed) {
+            slotsHtml = `<div class="text-[11px] text-slate-400 py-2 text-center">Bu gün işletme kapalı / tatildir.</div>`;
+        } else {
+            slotsHtml = `<div class="grid grid-cols-4 sm:grid-cols-5 gap-1.5">${hours.map(hr => {
+                const dis = bookedSet.has(hr) || isHourPastToday(activeDay, hr);
+                if (dis) {
+                    return `<button type="button" disabled class="py-1.5 rounded-lg bg-rose-950/50 border border-rose-500/30 text-rose-400 text-[10.5px] font-bold cursor-not-allowed opacity-65">${hr}</button>`;
+                }
+                return `<button type="button" onclick="pickInlineAiSlot('${containerId}','${activeDay}','${hr}')" class="py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 border border-emerald-500/50 text-white text-[10.5px] font-bold transition">${hr}</button>`;
+            }).join('')}</div>`;
+        }
+        box.innerHTML = `
+            <div class="text-[11.5px] font-bold text-indigo-300 flex items-center justify-between">
+                <span><i class="fa-solid fa-calendar-days mr-1.5"></i>Uygun Gün &amp; Saat Tablosu</span>
+                <span class="text-[10px] text-slate-400">Saat seçip onaylayın</span>
+            </div>
+            <div class="grid grid-cols-4 sm:grid-cols-7 gap-1">${dayBtnsHtml}</div>
+            ${slotsHtml}
+            <div id="${containerId}-confirm" class="hidden pt-2 border-t border-slate-800 space-y-2"></div>
+        `;
+    }
+
+    function pickInlineAiSlot(containerId, dayIso, hr) {
+        const cBox = document.getElementById(`${containerId}-confirm`);
+        if (!cBox) return;
+        const needGuest = !(currentUser && (currentUser.first_name || currentUser.phone));
+        cBox.classList.remove('hidden');
+        cBox.innerHTML = `
+            <div class="text-[11px] font-bold text-emerald-300">Seçilen Randevu: ${dayIso} • ${hr}</div>
+            ${needGuest ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <input id="${containerId}-gname" placeholder="Adınız Soyadınız" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none">
+                <input id="${containerId}-gphone" placeholder="05XX XXX XX XX" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none">
+            </div>` : ''}
+            <input id="${containerId}-note" placeholder="İşlem / Not (isteğe bağlı)..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none">
+            <button type="button" onclick="confirmInlineAiSlot('${containerId}','${dayIso}','${hr}')" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">✅ Randevuyu Onayla</button>
+        `;
+    }
+
+    async function confirmInlineAiSlot(containerId, dayIso, hr) {
+        if (!selectedBusiness) return;
+        const gName = (document.getElementById(`${containerId}-gname`)?.value || '').trim();
+        const gPhone = (document.getElementById(`${containerId}-gphone`)?.value || '').trim();
+        const note = (document.getElementById(`${containerId}-note`)?.value || '').trim();
+        const custName = gName || (currentUser ? `${currentUser.first_name||''} ${currentUser.last_name||''}`.trim() : '');
+        const custPhone = gPhone || (currentUser?.phone || '');
+        if (!custName || custPhone.replace(/\D/g, '').length < 10) {
+            showToast('Lütfen Ad Soyad ve geçerli telefon numarası girin.', 'error');
+            return;
+        }
+        try {
+            const res = await fetch(`${API_BASE}/api/public/book_appointment`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    business_id: selectedBusiness.id,
+                    day: dayIso, hour: hr, note,
+                    customer_name: custName, customer_phone: custPhone,
+                    customer_email: currentUser?.email || ''
+                })
+            });
+            const d = await res.json();
+            if (!res.ok) { showToast(d.error || 'Randevu oluşturulamadı', 'error'); return; }
+            showToast(`${dayIso} ${hr} randevunuz oluşturuldu!`, 'success');
+            appendAiMsg(`✅ ${dayIso} ${hr} için randevunuz başarıyla oluşturuldu!`);
+            renderInlineAiCal(containerId, dayIso);
+        } catch (e) {
+            showToast('Sunucuya bağlanılamadı.', 'error');
+        }
+    }
+
     function _renderAiBubbleHtml(t) {
         const bn = (selectedBusiness?.name || 'E')[0].toUpperCase();
         const raw = String(t || '');
         const hasCalTag = /\[TAKVIM_TABLOSU\]/i.test(raw) || /aşağıdan uygun gün ve saati seçebilirsiniz/i.test(raw);
         const cleanText = raw.replace(/\[TAKVIM_TABLOSU\]/gi, '').trim();
-        const calCard = hasCalTag ? `
-            <div class="mt-2.5 p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 space-y-2">
-                <div class="text-xs font-bold text-indigo-400 flex items-center gap-1.5">
-                    <i class="fa-solid fa-calendar-days"></i>
-                    <span>Uygun Gün ve Saat Tablosu</span>
-                </div>
-                <div class="text-[11px] text-slate-500 dark:text-slate-300">Takvim tablosundan müsait gün ve saati seçerek randevunuzu hemen oluşturabilirsiniz.</div>
-                <button type="button" onclick="openCalendarFromAiChat()" class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-table-cells"></i>
-                    <span>📅 Takvim Tablosunu Aç (Gün &amp; Saat Seç)</span>
-                </button>
-            </div>` : '';
-        return `<div class="flex justify-start items-end gap-2">${_chatAvatarTag(selectedBusiness?.avatar_url || '', bn, 'bg-emerald-600')}<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 max-w-md text-sm whitespace-pre-line">${escapeHtml(cleanText)}${calCard}</div></div>`;
+        let calCard = '';
+        if (hasCalTag) {
+            const cid = `ai-inline-cal-${++_aiInlineCalSeq}`;
+            calCard = `<div id="${cid}" class="mt-2.5 p-3 rounded-2xl bg-slate-950/75 border border-indigo-500/35 space-y-2"><div class="text-[11px] text-slate-400">Takvim yükleniyor...</div></div>`;
+            setTimeout(() => renderInlineAiCal(cid), 20);
+        }
+        return `<div class="flex justify-start items-end gap-2">${_chatAvatarTag(selectedBusiness?.avatar_url || '', bn, 'bg-emerald-600')}<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 max-w-lg text-sm whitespace-pre-line">${escapeHtml(cleanText)}${calCard}</div></div>`;
     }
     function appendUserMsg(t) {
         const c = document.getElementById('chat-messages');
