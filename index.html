@@ -1100,6 +1100,44 @@
         return core.length === 10 ? `tel:+90${core}` : `tel:${digits}`;
     }
 
+    function toggleBizPhoneMenu(ev, bizId) {
+        ev.stopPropagation();
+        const target = document.getElementById(`biz-phone-menu-${bizId}`);
+        if (!target) return;
+        const wasHidden = target.classList.contains('hidden');
+        document.querySelectorAll('.biz-phone-menu').forEach(el => el.classList.add('hidden'));
+        if (wasHidden) target.classList.remove('hidden');
+    }
+
+    async function copyBizPhone(ev, phoneText, btnEl) {
+        ev.stopPropagation();
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(phoneText);
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = phoneText;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+            }
+            const orig = btnEl.innerHTML;
+            btnEl.innerHTML = '<i class="fa-solid fa-check mr-1"></i>Kopyalandı';
+            setTimeout(() => {
+                btnEl.innerHTML = orig;
+                document.querySelectorAll('.biz-phone-menu').forEach(el => el.classList.add('hidden'));
+            }, 900);
+        } catch (e) {}
+    }
+
+    if (!window._bizPhoneOutsideBound) {
+        window._bizPhoneOutsideBound = true;
+        document.addEventListener('click', () => {
+            document.querySelectorAll('.biz-phone-menu').forEach(el => el.classList.add('hidden'));
+        });
+    }
+
     function selectAiCategory(catId, fromPop = false) {
         selectedCategory = catalogData.categories.find(c => c.id === catId) || { id: catId, name: catId };
         document.getElementById('selected-cat-title').innerText = selectedCategory.name;
@@ -1127,7 +1165,22 @@
                         </div>
                     </div>
                     <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-user-doctor mr-1.5 text-indigo-400"></i>${b.owner || '-'}</p>
-                    <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-phone mr-1.5 text-emerald-400"></i>${formatTrPhoneHref(b.phone) ? `<a href="${formatTrPhoneHref(b.phone)}" class="hover:text-emerald-400 hover:underline transition">${formatTrPhone(b.phone)}</a>` : '-'}</p>
+                    <div class="relative mt-1">
+                        <p class="text-xs text-slate-400">
+                            <i class="fa-solid fa-phone mr-1.5 text-emerald-400"></i>${formatTrPhoneHref(b.phone)
+                                ? `<button type="button" onclick="toggleBizPhoneMenu(event, '${b.id}')" class="hover:text-emerald-400 underline decoration-dotted underline-offset-4 transition cursor-pointer">${formatTrPhone(b.phone)}</button>`
+                                : '-'}
+                        </p>
+                        ${formatTrPhoneHref(b.phone) ? `
+                        <div id="biz-phone-menu-${b.id}" onclick="event.stopPropagation()" class="biz-phone-menu hidden absolute left-0 top-6 z-30 flex items-center gap-1.5 p-1.5 rounded-xl bg-slate-900/95 border border-slate-700 shadow-xl backdrop-blur-md">
+                            <a href="${formatTrPhoneHref(b.phone)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition">
+                                <i class="fa-solid fa-phone"></i>Ara
+                            </a>
+                            <button type="button" onclick="copyBizPhone(event, '${formatTrPhone(b.phone)}', this)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-[11px] font-semibold transition">
+                                <i class="fa-regular fa-copy"></i>Kopyala
+                            </button>
+                        </div>` : ''}
+                    </div>
                     <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-location-dot mr-1.5 text-rose-400"></i>Manisa / Salihli</p>
                 </div>
                 <button onclick="openSiteModeChoice('${b.id}')" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
