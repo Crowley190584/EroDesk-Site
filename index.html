@@ -1083,6 +1083,16 @@
         `).join('');
     }
 
+    function formatTrPhone(raw) {
+        const digits = String(raw || '').replace(/\D/g, '');
+        if (!digits) return '-';
+        const core = digits.length >= 10 ? digits.slice(-10) : digits;
+        if (core.length === 10) {
+            return `0${core.slice(0, 3)} ${core.slice(3, 6)} ${core.slice(6, 8)} ${core.slice(8, 10)}`;
+        }
+        return String(raw).trim() || '-';
+    }
+
     function selectAiCategory(catId, fromPop = false) {
         selectedCategory = catalogData.categories.find(c => c.id === catId) || { id: catId, name: catId };
         document.getElementById('selected-cat-title').innerText = selectedCategory.name;
@@ -1098,10 +1108,10 @@
                     <button onclick="adminDeleteBusiness('${b.id}')" title="Sil" class="w-7 h-7 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500 hover:text-white text-xs"><i class="fa-solid fa-trash"></i></button>
                 </div>` : ''}
                 <div>
-                    <div class="flex items-center gap-3 pr-14">
+                    <div class="flex items-center gap-3 ${isAdmin ? 'pr-16' : ''}">
                         ${(b.logo_url || b.avatar_url) ? `<img src="${b.logo_url || b.avatar_url}" alt="${b.name}" class="w-11 h-11 rounded-full object-contain bg-slate-900/60 border border-white/10 p-0.5 shrink-0">` : ''}
-                        <div class="min-w-0">
-                            <h4 class="font-bold text-base truncate">${b.name}</h4>
+                        <div class="min-w-0 flex-1">
+                            <h4 class="font-bold text-sm sm:text-base leading-snug break-words">${b.name}</h4>
                             <div class="flex items-center gap-1 mt-1 text-xs">
                                 <span class="flex items-center gap-0.5">${renderSiteStarRow(b.avg_rating || 0)}</span>
                                 <span class="text-amber-400 font-bold ml-1">${Number(b.avg_rating || 0).toFixed(1)}</span>
@@ -1110,7 +1120,7 @@
                         </div>
                     </div>
                     <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-user-doctor mr-1.5 text-indigo-400"></i>${b.owner || '-'}</p>
-                    <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-phone mr-1.5 text-emerald-400"></i>${b.phone || '-'}</p>
+                    <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-phone mr-1.5 text-emerald-400"></i>${formatTrPhone(b.phone)}</p>
                     <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-location-dot mr-1.5 text-rose-400"></i>Manisa / Salihli</p>
                 </div>
                 <button onclick="openSiteModeChoice('${b.id}')" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
