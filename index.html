@@ -1847,7 +1847,7 @@
         document.getElementById('biz-calendar-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     let _aiInlineCalSeq = 0;
-    async function renderInlineAiCal(containerId, chosenIso) {
+    async function renderInlineAiCal(containerId) {
         const box = document.getElementById(containerId);
         if (!box || !selectedBusiness) return;
         try {
@@ -1857,17 +1857,13 @@
         const todayIso = getLocalTodayIso();
         const days = [];
         const baseDt = new Date(todayIso + 'T12:00:00');
-        for (let i = 0; i < 7; i++) {
+        for (let i = 0; i < 6; i++) {
             const dt = new Date(baseDt.getTime() + i * 86400000);
             const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
             const dayFull = SITE_DAYS_TR[dt.getDay()];
             const isClosed = (siteCalData.closed_days || []).includes(dayFull) || (siteCalData.holiday_dates || []).includes(iso);
             days.push({ iso, label: `${dt.getDate()} ${SITE_MONTHS_TR[dt.getMonth()].slice(0,3)}`, dayShort: dayFull.slice(0,3), dayFull, isClosed });
         }
-        const activeDay = (chosenIso && days.some(d => d.iso === chosenIso))
-            ? chosenIso
-            : (days.find(d => !d.isClosed)?.iso || days[0].iso);
-        const activeObj = days.find(d => d.iso === activeDay) || days[0];
         const customHrs = Array.isArray(siteCalData.custom_hours) ? siteCalData.custom_hours.filter(Boolean) : [];
         const hours = customHrs.length ? customHrs : [];
         if (!hours.length) {
@@ -1877,34 +1873,40 @@
             }
             hours.push('18:00');
         }
-        const bookedSet = new Set((siteCalData.booked || []).filter(b => b.day === activeDay).map(b => b.hour));
-        (siteCalData.busy_slots || []).forEach(s => { const p = s.split(' '); if (p[0] === activeDay && p[1]) bookedSet.add(p[1]); });
-        const dayBtnsHtml = days.map(d => {
-            const sel = d.iso === activeDay;
-            const cls = d.isClosed
-                ? 'bg-slate-800/50 text-slate-500 border-slate-700/60 opacity-60'
-                : (sel ? 'bg-indigo-600 text-white border-indigo-400' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-indigo-400');
-            return `<button type="button" onclick="renderInlineAiCal('${containerId}','${d.iso}')" class="px-2 py-1.5 rounded-lg border text-[10.5px] font-bold transition ${cls}"><div>${d.label}</div><div class="text-[9.5px] opacity-80">${d.dayShort}</div></button>`;
-        }).join('');
-        let slotsHtml = '';
-        if (activeObj.isClosed) {
-            slotsHtml = `<div class="text-[11px] text-slate-400 py-2 text-center">Bu gün işletme kapalı / tatildir.</div>`;
-        } else {
-            slotsHtml = `<div class="grid grid-cols-4 sm:grid-cols-5 gap-1.5">${hours.map(hr => {
-                const dis = bookedSet.has(hr) || isHourPastToday(activeDay, hr);
-                if (dis) {
-                    return `<button type="button" disabled class="py-1.5 rounded-lg bg-rose-950/50 border border-rose-500/30 text-rose-400 text-[10.5px] font-bold cursor-not-allowed opacity-65">${hr}</button>`;
+        const bookedByDay = {};
+        days.forEach(d => { bookedByDay[d.iso] = new Set(); });
+        (siteCalData.booked || []).forEach(b => { if (bookedByDay[b.day]) bookedByDay[b.day].add(b.hour); });
+        (siteCalData.busy_slots || []).forEach(s => { const p = s.split(' '); if (bookedByDay[p[0]] && p[1]) bookedByDay[p[0]].add(p[1]); });
+
+        const thHtml = `<th class="sticky top-0 bg-slate-900 text-slate-300 px-2 py-1.5 text-[10px] font-bold border border-slate-700 text-center">Saat</th>` +
+            days.map((d, idx) => `<th class="sticky top-0 bg-slate-900 text-slate-200 px-1.5 py-1.5 text-[10px] font-bold border border-slate-700 text-center whitespace-nowrap">${idx === 0 ? 'Bugün' : d.label}<div class="text-[9px] font-normal text-slate-400">${d.dayShort}</div></th>`).join('');
+
+        const rowsHtml = hours.map(hr => {
+            const tds = days.map(d => {
+                if (d.isClosed) {
+                    return `<td class="border border-slate-800 p-0.5 text-center"><span class="block py-1 rounded bg-slate-800/70 text-slate-500 text-[9.5px] font-semibold">Kapalı</span></td>`;
                 }
-                return `<button type="button" onclick="pickInlineAiSlot('${containerId}','${activeDay}','${hr}')" class="py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 border border-emerald-500/50 text-white text-[10.5px] font-bold transition">${hr}</button>`;
-            }).join('')}</div>`;
-        }
+                const isBooked = bookedByDay[d.iso]?.has(hr);
+                const isPast = isHourPastToday(d.iso, hr);
+                if (isBooked || isPast) {
+                    return `<td class="border border-slate-800 p-0.5 text-center"><span class="block py-1 rounded bg-rose-950/60 text-rose-400 text-[9.5px] font-semibold">${isPast ? 'Geçti' : 'Dolu'}</span></td>`;
+                }
+                return `<td class="border border-slate-800 p-0.5 text-center"><button type="button" onclick="pickInlineAiSlot('${containerId}','${d.iso}','${hr}')" class="w-full py-1 rounded bg-emerald-700 hover:bg-emerald-500 text-white text-[9.5px] font-bold transition cursor-pointer">Uygun</button></td>`;
+            }).join('');
+            return `<tr><td class="border border-slate-800 bg-slate-900/80 text-slate-300 font-bold text-[10px] px-2 py-1 text-center whitespace-nowrap">${hr}</td>${tds}</tr>`;
+        }).join('');
+
         box.innerHTML = `
-            <div class="text-[11.5px] font-bold text-indigo-300 flex items-center justify-between">
-                <span><i class="fa-solid fa-calendar-days mr-1.5"></i>Uygun Gün &amp; Saat Tablosu</span>
-                <span class="text-[10px] text-slate-400">Saat seçip onaylayın</span>
+            <div class="text-[11px] font-bold text-indigo-300 flex items-center justify-between gap-2">
+                <span><i class="fa-solid fa-table-cells mr-1.5"></i>Canlı Randevu Tablosu (Müsaitlik)</span>
+                <span class="text-[9.5px] text-slate-400">Yeşil alana tıklayın veya yazın</span>
             </div>
-            <div class="grid grid-cols-4 sm:grid-cols-7 gap-1">${dayBtnsHtml}</div>
-            ${slotsHtml}
+            <div class="overflow-auto max-h-64 rounded-xl border border-slate-700 bg-slate-950/80">
+                <table class="w-full border-collapse min-w-[430px]">
+                    <thead><tr>${thHtml}</tr></thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+            </div>
             <div id="${containerId}-confirm" class="hidden pt-2 border-t border-slate-800 space-y-2"></div>
         `;
     }
